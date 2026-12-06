@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import requests
 import base58
@@ -9,7 +10,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 # 版本：1.2.2
 
 # ================= 配置区 =================
-SOURCE_FILE = "./sub/sub_all"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SUB_DIR = os.path.join(BASE_DIR, "sub")
+SOURCE_FILE = os.path.join(SUB_DIR, "sub_all")
 TOP_N = 50        # 保留前 50 个最快的源
 TIMEOUT = 4       # 超时时间 （xx 秒）
 
@@ -137,9 +140,9 @@ def main():
     final_json_str = json.dumps(final_data, ensure_ascii=False)
     final_b58_bytes = base58.b58encode(final_json_str.encode('utf-8'))
     
-    with open("./sub/sub_best", "w", encoding="utf-8") as f:
+    with open(os.path.join(SUB_DIR, "sub_best"), "w", encoding="utf-8") as f:
         f.write(final_b58_bytes.decode('utf-8'))
-    print("💾 已保存到 ./sub/sub_best")
+    print(f"💾 已保存到 {os.path.join(SUB_DIR, 'sub_best')}")
 
     # ========== 生成 sub_lite (各 15 个) ==========
     print("\n正在生成 sub_lite (15个R18 + 15个普通)...")
@@ -161,11 +164,11 @@ def main():
     lite_json_str = json.dumps(lite_data, ensure_ascii=False)
     lite_b58_bytes = base58.b58encode(lite_json_str.encode('utf-8'))
     
-    with open("./sub/sub_lite", "w", encoding="utf-8") as f:
+    with open(os.path.join(SUB_DIR, "sub_lite"), "w", encoding="utf-8") as f:
         f.write(lite_b58_bytes.decode('utf-8'))
     
     print(f"📊 sub_lite 统计: R18源 {len(r18_list[:15])} 个, 普通源 {len(normal_list[:15])} 个")
-    print("💾 已保存到 ./sub/sub_lite")
+    print(f"💾 已保存到 {os.path.join(SUB_DIR, 'sub_lite')}")
 
     # ========== 生成 sub (纯普通源) ==========
     print("\n正在生成 sub (纯普通源)...")
@@ -183,9 +186,9 @@ def main():
     sub_json_str = json.dumps(sub_data, ensure_ascii=False)
     sub_b58_bytes = base58.b58encode(sub_json_str.encode('utf-8'))
     
-    with open("./sub/sub", "w", encoding="utf-8") as f:
+    with open(os.path.join(SUB_DIR, "sub"), "w", encoding="utf-8") as f:
         f.write(sub_b58_bytes.decode('utf-8'))
-    print(f"💾 已保存到 ./sub/sub (共 {len(normal_list)} 个普通源)")
+    print(f"💾 已保存到 {os.path.join(SUB_DIR, 'sub')} (共 {len(normal_list)} 个普通源)")
 
     # ========== 生成 sub_r18 (纯 R18 源) ==========
     print("\n正在生成 sub_r18 (纯 R18 源)...")
@@ -204,9 +207,9 @@ def main():
     r18_json_str = json.dumps(r18_data, ensure_ascii=False)
     r18_b58_bytes = base58.b58encode(r18_json_str.encode('utf-8'))
     
-    with open("./sub/sub_r18", "w", encoding="utf-8") as f:
+    with open(os.path.join(SUB_DIR, "sub_r18"), "w", encoding="utf-8") as f:
         f.write(r18_b58_bytes.decode('utf-8'))
-    print(f"💾 已保存到 ./sub/sub_r18 (共 {len(r18_list)} 个 R18 源)")
+    print(f"💾 已保存到 {os.path.join(SUB_DIR, 'sub_r18')} (共 {len(r18_list)} 个 R18 源)")
 
 if __name__ == "__main__":
     main()

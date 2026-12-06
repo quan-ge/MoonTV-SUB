@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """自动维护「订阅版本一览」表。
 
-读取 ./sub/ 下的多版本订阅文件（Base58 编码的 JSON），统计每个版本的源数量，
-再把「源数量」和「上次更新」两列写回 docs/index.md 的订阅版本一览表。
+读取 ../sub/ 下的多版本订阅文件（Base58 编码的 JSON），统计每个版本的源数量，
+再把「源数量」和「上次更新」两列写回 ../docs/index.md 的订阅版本一览表。
 
 作者：DeepSeek、QuanGe
 版本：2.0.0
 
 用法：
-    python auto_number.py                # 静默更新 docs/index.md
+    python auto_number.py                # 静默更新 ../docs/index.md
     python auto_number.py --ask          # 逐行询问是否更新日期
     python auto_number.py --dry-run      # 只看结果、不写文件
-    python auto_number.py --docs-file docs/index.md --sub-dir ./sub
+    python auto_number.py --docs-file ../docs/index.md --sub-dir ../sub
 """
 from __future__ import annotations
 
@@ -25,8 +25,9 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import base58
 
 # ================= 配置区 =================
-DEFAULT_SUB_DIR = Path("./sub")
-DEFAULT_DOCS_FILE = Path("./docs/index.md")
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_SUB_DIR = BASE_DIR / "sub"
+DEFAULT_DOCS_FILE = BASE_DIR / "docs" / "index.md"
 
 # 需要统计的订阅版本（文件名 = 订阅 ID，对应表格「ID」列）
 SUB_TARGETS: Tuple[str, ...] = ("sub", "sub_r18", "sub_lite", "sub_all", "sub_best")
@@ -160,7 +161,7 @@ def update_docs(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="统计 ./sub 下各订阅版本的源数量，并更新 docs/index.md 的版本表。"
+        description="统计 ../sub 下各订阅版本的源数量，并更新 ../docs/index.md 的版本表。"
     )
     parser.add_argument(
         "--docs-file",

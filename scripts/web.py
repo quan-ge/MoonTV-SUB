@@ -1,6 +1,8 @@
 import os
 import shutil
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 # 自动生成Pages文档
 # 作者：DeepSeek、QuanGe
 # 版本：1.2.0
@@ -18,8 +20,8 @@ CLEAN_KEEP = {".git", "README.md", "index.md", "CNAME"}
 # -------------------------------------------------------
 
 def copy_to_docs():
-    source_dir = "."
-    target_dir = "./docs"
+    source_dir = BASE_DIR
+    target_dir = os.path.join(BASE_DIR, "docs")
     
     deleted_list = []
     copied_list = []
@@ -80,6 +82,6 @@ def copy_to_docs():
     print("==========================================\n")
 
 if __name__ == "__main__":
-    print("🚀 开始清理并复制文件到 ./docs ...")
+    print(f"🚀 开始清理并复制文件到 {os.path.join(BASE_DIR, 'docs')} ...")
     copy_to_docs()
     print("🎉 复制完成！")
