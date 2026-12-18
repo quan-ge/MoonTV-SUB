@@ -41,7 +41,7 @@ https://moontvsub.120322.xyz/sub/sub_best
 
 - 从完整版中测速挑选出的最快约 50 个源（当前 47 个，含普通和 R18）。
 - 兼顾速度与资源丰富度，日常使用体验最佳。
-- （该源由 QGBOT 自动生成）
+- （该源由脚本自动生成）
 
 ```text
 https://moontvsub.120322.xyz/sub/sub_best
@@ -51,7 +51,7 @@ https://moontvsub.120322.xyz/sub/sub_best
 
 - 精选 15 个 R18 + 15 个普通源（共 30 个）。
 - 适合追求极致加载速度、不想被过多重复结果干扰的用户。
-- （该源由 QGBOT 自动生成）
+- （该源由脚本自动生成）
 
 ```text
 https://moontvsub.120322.xyz/sub/sub_lite
@@ -61,7 +61,7 @@ https://moontvsub.120322.xyz/sub/sub_lite
 
 - 纯普通影视源，已剔除所有 R18 源。
 - 资源站可能夹带少量非目标内容，属源站行为。~~人话：如果还有 R18 内容跟我没关系~~
-- （该源由 QGBOT 自动生成）
+- （该源由脚本自动生成）
 
 ```text
 https://moontvsub.120322.xyz/sub/sub
@@ -71,7 +71,7 @@ https://moontvsub.120322.xyz/sub/sub
 
 - 纯 R18 源，已剔除所有普通影视源。
 - 懂的都懂。
-- （该源由 QGBOT 自动生成）
+- （该源由脚本自动生成）
 
 ```text
 https://moontvsub.120322.xyz/sub/sub_r18
@@ -81,7 +81,6 @@ https://moontvsub.120322.xyz/sub/sub_r18
 
 - 包含所有普通源和 R18 源（共 102 个）。
 - ⚠️ 过多的源会拖慢加载速度，甚至导致部署失败，请按需选用。
-- （该源由 QGBOT 自动生成）
 
 ```text
 https://moontvsub.120322.xyz/sub/sub_all
