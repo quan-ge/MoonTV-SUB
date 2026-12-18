@@ -2,15 +2,16 @@ import os
 import shutil
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR_NAME = os.path.basename(os.path.dirname(os.path.abspath(__file__)))
 
 # 自动生成Pages文档
 # 作者：DeepSeek、QuanGe
-# 版本：1.2.0
+# 版本：1.2.1
 
 # ---------------------配置区--------------------------
 
-# 复制黑名单（完全匹配）
-COPY_BLACKLIST = {"docs", ".git", "CNAME", "README.md"}
+# 复制黑名单（完全匹配；含存放脚本的文件夹，如 scripts）
+COPY_BLACKLIST = {"docs", ".git", "CNAME", "README.md", SCRIPT_DIR_NAME, "filter_best.json"}
 # 复制黑名单后缀（忽略大小写）
 COPY_BLACKLIST_EXTS = {".py"}
 

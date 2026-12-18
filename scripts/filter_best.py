@@ -7,12 +7,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # 该脚本用于自动生成多版本订阅
 # 作者：DeepSeek、QuanGe
-# 版本：1.2.2
+# 版本：1.3.0
 
 # ================= 配置区 =================
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SUB_DIR = os.path.join(BASE_DIR, "sub")
 SOURCE_FILE = os.path.join(SUB_DIR, "sub_all")
+HISTORY_FILE = os.path.join(BASE_DIR, "filter_best.json")
 TOP_N = 50        # 保留前 50 个最快的源
 TIMEOUT = 4       # 超时时间 （xx 秒）
 
@@ -86,7 +87,124 @@ def check_source(source_item):
         print(f"  ⚠️ {source_item['name']} 失败: {type(e).__name__}: {e}")
         return {"source": source_item, "status": "blocked", "time": 999}
 
-    
+
+def _b58encode(text):
+    """把字符串按 UTF-8 用 base58 编码。"""
+    return base58.b58encode(text.encode("utf-8")).decode("ascii")
+
+
+def _b58decode(text):
+    """把 base58 字符串解码回原文；失败返回 None。"""
+    try:
+        return base58.b58decode(text.encode("ascii")).decode("utf-8")
+    except Exception:
+        return None
+
+
+def encode_history(history):
+    """生成用于写入 filter_best.json 的副本：域名 key 和 api 字段用 base58 编码。"""
+    encoded_sources = {}
+    for domain, record in history.get("sources", {}).items():
+        new_record = dict(record)
+        api = new_record.get("api")
+        if api:
+            new_record["api"] = _b58encode(api)
+        encoded_sources[_b58encode(domain)] = new_record
+
+    encoded = dict(history)
+    encoded["sources"] = encoded_sources
+    encoded["encoding"] = "base58"
+    return encoded
+
+
+def decode_history(data):
+    """把 filter_best.json 里读到的 base58 数据解码成内存中使用的明文结构。"""
+    decoded_sources = {}
+    for key, record in data.get("sources", {}).items():
+        domain = _b58decode(key)
+        if domain is None:  # 兼容旧版明文 key
+            domain = key
+        new_record = dict(record) if isinstance(record, dict) else {}
+        api = new_record.get("api")
+        if isinstance(api, str) and api:
+            decoded_api = _b58decode(api)
+            if decoded_api is not None:
+                new_record["api"] = decoded_api
+        decoded_sources[domain] = new_record
+
+    decoded = dict(data)
+    decoded["sources"] = decoded_sources
+    decoded.pop("encoding", None)
+    return decoded
+
+
+def load_history():
+    """读取 filter_best.json 的历史测速记录；文件不存在或损坏时返回空记录。"""
+    if not os.path.exists(HISTORY_FILE):
+        return {"updated_at": "", "sources": {}}
+    try:
+        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or not isinstance(data.get("sources"), dict):
+            raise ValueError("缺少 sources 字段")
+        if data.get("encoding") == "base58":
+            return decode_history(data)
+        return data
+    except Exception as e:
+        print(f"⚠️ 读取历史测速文件失败，将从空记录开始: {e}")
+        return {"updated_at": "", "sources": {}}
+
+
+def save_history(history):
+    """将历史测速记录写入 filter_best.json（域名和 api 用 base58 编码，先写临时文件再替换）。"""
+    tmp_file = HISTORY_FILE + ".tmp"
+    with open(tmp_file, "w", encoding="utf-8") as f:
+        json.dump(encode_history(history), f, ensure_ascii=False, indent=2)
+    os.replace(tmp_file, HISTORY_FILE)
+
+
+def update_history(history, results):
+    """把本轮所有源的测速结果累加到历史记录（total/success -> 可用率）。"""
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    sources = history.setdefault("sources", {})
+
+    for res in results:
+        src = res["source"]
+        domain = src["domain"]
+        record = sources.get(domain)
+        if not isinstance(record, dict):
+            record = {}
+            sources[domain] = record
+
+        record["name"] = src.get("name", "")
+        record["api"] = src.get("api", "")
+        record["total"] = int(record.get("total", 0)) + 1
+        record["success"] = int(record.get("success", 0)) + (1 if res.get("status") == "ok" else 0)
+        record["last_available"] = res.get("status") == "ok"
+        record["last_time"] = round(float(res.get("time", 999)), 3)
+        record["last_check"] = now
+
+    history["updated_at"] = now
+    return history
+
+
+def availability_rate(history, domain):
+    """返回某来源的累计可用率（0~1）；无记录时返回 0。"""
+    record = history.get("sources", {}).get(domain, {})
+    total = int(record.get("total", 0))
+    if total <= 0:
+        return 0.0
+    return int(record.get("success", 0)) / total
+
+
+def sort_by_availability(items, history):
+    """按可用率从高到低排序；可用率相同时按本轮耗时从短到长。"""
+    return sorted(
+        items,
+        key=lambda x: (-availability_rate(history, x["source"]["domain"]), x["time"]),
+    )
+
+
 def main():
     all_sources, cache_time = fetch_sources()
     if not all_sources:
@@ -94,19 +212,27 @@ def main():
         
     print(f"成功提取 {len(all_sources)} 个源，开始直连测速...\n")
     
-    results = []
+    all_results = []
     with ThreadPoolExecutor(max_workers=15) as executor:
         future_to_source = {executor.submit(check_source, src): src for src in all_sources}
         
         for future in as_completed(future_to_source):
             res = future.result()
+            all_results.append(res)
             if res["status"] == "ok":
-                results.append(res)
                 print(f"✅ 存活 [{res['time']:.2f}s]: {res['source']['name']}")
             else:
                 print(f"❌ 被墙/失效: {res['source']['name']}")
 
-    results.sort(key=lambda x: x["time"])
+    # 测速后：把每个源是否可用累加进 filter_best.json，并计算可用率
+    history = load_history()
+    history = update_history(history, all_results)
+    save_history(history)
+    print(f"💾 已更新历史测速记录: {HISTORY_FILE}")
+
+    # 只取本轮测速存活的源，按可用率从高到低排序（同率按本轮耗时）
+    results = [res for res in all_results if res["status"] == "ok"]
+    results = sort_by_availability(results, history)
 
     # 按 R18 和普通源分别提取分类
     r18_list = []
@@ -121,8 +247,8 @@ def main():
     half_n = TOP_N // 2
     r18_best = r18_list[:half_n]
     normal_best = normal_list[:half_n]
-    # 混合后重新排序
-    best_results = sorted(r18_best + normal_best, key=lambda x: x["time"])
+    # 混合后重新按可用率排序
+    best_results = sort_by_availability(r18_best + normal_best, history)
 
     best_api_site = {}
     for item in best_results:
